@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Boxes, LogOut, Sparkles, Menu, X, Scissors, ShoppingBag } from "lucide-react";
+import { LayoutDashboard, Users, Boxes, LogOut, Sparkles, Menu, X, Scissors, ShoppingBag, TrendingUp } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/clientes", label: "Clientes", icon: Users },
   { to: "/inventario", label: "Inventario", icon: Boxes },
+  { to: "/contabilidad", label: "Contabilidad", icon: TrendingUp },
   { to: "/moldes", label: "Moldes", icon: Scissors },
   { to: "/productos", label: "Productos", icon: ShoppingBag },
 ] as const;

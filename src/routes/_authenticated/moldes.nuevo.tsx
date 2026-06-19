@@ -241,7 +241,7 @@ function NuevoMolde() {
                 <Button
                   type="button"
                   variant="destructive"
-                  size="xs"
+                  size="sm"
                   onClick={() => setImagenUrl(undefined)}
                   className="absolute bottom-2 right-2 opacity-90"
                 >

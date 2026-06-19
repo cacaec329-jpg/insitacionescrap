@@ -160,6 +160,163 @@ export type Database = {
           },
         ]
       }
+      ventas: {
+        Row: {
+          id: string
+          owner_id: string
+          producto_id: string | null
+          cliente_id: string | null
+          concepto: string
+          monto: number
+          fecha: string
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          producto_id?: string | null
+          cliente_id?: string | null
+          concepto: string
+          monto?: number
+          fecha?: string
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          producto_id?: string | null
+          cliente_id?: string | null
+          concepto?: string
+          monto?: number
+          fecha?: string
+          notas?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ventas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gastos: {
+        Row: {
+          id: string
+          owner_id: string
+          categoria: string
+          concepto: string
+          monto: number
+          fecha: string
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          categoria?: string
+          concepto: string
+          monto?: number
+          fecha?: string
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          categoria?: string
+          concepto?: string
+          monto?: number
+          fecha?: string
+          notas?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      cartera: {
+        Row: {
+          id: string
+          owner_id: string
+          cliente_id: string | null
+          concepto: string
+          monto_total: number
+          monto_pagado: number
+          fecha_vencimiento: string
+          estado: string
+          notas: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          cliente_id?: string | null
+          concepto: string
+          monto_total?: number
+          monto_pagado?: number
+          fecha_vencimiento: string
+          estado?: string
+          notas?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          cliente_id?: string | null
+          concepto?: string
+          monto_total?: number
+          monto_pagado?: number
+          fecha_vencimiento?: string
+          estado?: string
+          notas?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cartera_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      abonos_cartera: {
+        Row: {
+          id: string
+          cartera_id: string
+          owner_id: string
+          monto: number
+          fecha: string
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          cartera_id: string
+          owner_id: string
+          monto?: number
+          fecha?: string
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          cartera_id?: string
+          owner_id?: string
+          monto?: number
+          fecha?: string
+          notas?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

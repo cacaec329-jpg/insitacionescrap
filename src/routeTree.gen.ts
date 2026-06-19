@@ -16,6 +16,7 @@ import { Route as AuthenticatedProductosRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMoldesRouteImport } from './routes/_authenticated/moldes'
 import { Route as AuthenticatedInventarioRouteImport } from './routes/_authenticated/inventario'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedContabilidadRouteImport } from './routes/_authenticated/contabilidad'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
 import { Route as AuthenticatedProductosNuevoRouteImport } from './routes/_authenticated/productos.nuevo'
 import { Route as AuthenticatedProductosIdRouteImport } from './routes/_authenticated/productos.$id'
@@ -60,6 +61,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedContabilidadRoute =
+  AuthenticatedContabilidadRouteImport.update({
+    id: '/contabilidad',
+    path: '/contabilidad',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
   id: '/clientes',
   path: '/clientes',
@@ -116,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
+  '/contabilidad': typeof AuthenticatedContabilidadRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/inventario': typeof AuthenticatedInventarioRouteWithChildren
   '/moldes': typeof AuthenticatedMoldesRouteWithChildren
@@ -133,6 +141,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
+  '/contabilidad': typeof AuthenticatedContabilidadRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/inventario': typeof AuthenticatedInventarioRouteWithChildren
   '/moldes': typeof AuthenticatedMoldesRouteWithChildren
@@ -152,6 +161,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRouteWithChildren
+  '/_authenticated/contabilidad': typeof AuthenticatedContabilidadRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/inventario': typeof AuthenticatedInventarioRouteWithChildren
   '/_authenticated/moldes': typeof AuthenticatedMoldesRouteWithChildren
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/clientes'
+    | '/contabilidad'
     | '/dashboard'
     | '/inventario'
     | '/moldes'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/clientes'
+    | '/contabilidad'
     | '/dashboard'
     | '/inventario'
     | '/moldes'
@@ -206,6 +218,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/clientes'
+    | '/_authenticated/contabilidad'
     | '/_authenticated/dashboard'
     | '/_authenticated/inventario'
     | '/_authenticated/moldes'
@@ -275,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/contabilidad': {
+      id: '/_authenticated/contabilidad'
+      path: '/contabilidad'
+      fullPath: '/contabilidad'
+      preLoaderRoute: typeof AuthenticatedContabilidadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/clientes': {
@@ -405,6 +425,7 @@ const AuthenticatedProductosRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRouteWithChildren
+  AuthenticatedContabilidadRoute: typeof AuthenticatedContabilidadRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInventarioRoute: typeof AuthenticatedInventarioRouteWithChildren
   AuthenticatedMoldesRoute: typeof AuthenticatedMoldesRouteWithChildren
@@ -413,6 +434,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClientesRoute: AuthenticatedClientesRouteWithChildren,
+  AuthenticatedContabilidadRoute: AuthenticatedContabilidadRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInventarioRoute: AuthenticatedInventarioRouteWithChildren,
   AuthenticatedMoldesRoute: AuthenticatedMoldesRouteWithChildren,

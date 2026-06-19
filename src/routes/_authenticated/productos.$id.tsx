@@ -61,7 +61,7 @@ function DetalleProducto() {
 
   // Campos de formulario
   const [nombre, setNombre] = useState("");
-  const [precio, setPrecio] = useState(0);
+  const [precio, setPrecio] = useState("");
   const [moldeId, setMoldeId] = useState<string>("none");
   const [selectedMateriales, setSelectedMateriales] = useState<ProductoMaterial[]>([]);
 
@@ -73,7 +73,7 @@ function DetalleProducto() {
   useEffect(() => {
     if (producto) {
       setNombre(producto.nombre);
-      setPrecio(producto.precio);
+      setPrecio(String(producto.precio));
       setMoldeId(producto.molde_id || "none");
       setSelectedMateriales(producto.materiales || []);
     }
@@ -116,12 +116,14 @@ function DetalleProducto() {
   }, 0);
 
   const precioSugerido = costoTotalMateriales * 2.5;
-  const ganancia = precio - costoTotalMateriales;
+  const precioNum = precio === "" ? 0 : Number(precio);
+  const ganancia = precioNum - costoTotalMateriales;
 
   const updateProducto = useMutation({
     mutationFn: async () => {
       if (!ownerId) throw new Error("No hay sesión activa");
       if (!nombre.trim()) throw new Error("El nombre del producto es obligatorio");
+      if (precio === "" || Number(precio) <= 0) throw new Error("El precio de venta debe ser mayor a 0");
 
       const list = getLocalProductos(ownerId);
       const index = list.findIndex((p) => p.id === id);
@@ -230,8 +232,9 @@ function DetalleProducto() {
                   type="number"
                   step="0.01"
                   min="0"
+                  placeholder="Ingrese el precio"
                   value={precio}
-                  onChange={(e) => setPrecio(Number(e.target.value))}
+                  onChange={(e) => setPrecio(e.target.value)}
                   required
                 />
               </div>
@@ -367,8 +370,8 @@ function DetalleProducto() {
 
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">Margen de Ganancia:</span>
-                <span className={`font-medium ${precio > 0 && ganancia >= 0 ? "text-emerald-600" : "text-red-500"}`}>
-                  {precio > 0 ? ((ganancia / precio) * 100).toFixed(0) : "0"}%
+                <span className={`font-medium ${precioNum > 0 && ganancia >= 0 ? "text-emerald-600" : "text-red-500"}`}>
+                  {precioNum > 0 ? ((ganancia / precioNum) * 100).toFixed(0) : "0"}%
                 </span>
               </div>
             </div>

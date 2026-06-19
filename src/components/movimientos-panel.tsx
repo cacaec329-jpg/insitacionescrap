@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Sliders } from "lucide-react";
 
 type Tipo = "entrada" | "salida" | "ajuste";
+
+const MOTIVOS_SUGERIDOS = ["Compra proveedor", "Uso en pedido", "Ajuste de inventario", "Merma", "Devolución"];
 
 export function MovimientosPanel({ materialId, ownerId, unidad, stock }: { materialId: string; ownerId: string; unidad: string; stock: number }) {
   const qc = useQueryClient();
@@ -81,7 +84,7 @@ export function MovimientosPanel({ materialId, ownerId, unidad, stock }: { mater
         </div>
         <div className="space-y-1">
           <Label>Motivo (opcional)</Label>
-          <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          <Combobox value={motivo} onChange={setMotivo} options={MOTIVOS_SUGERIDOS} placeholder="Seleccionar o escribir motivo…" />
         </div>
         <Button type="submit" className="w-full" disabled={add.isPending}>
           {add.isPending ? "Guardando…" : "Registrar"}

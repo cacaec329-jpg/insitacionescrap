@@ -328,7 +328,7 @@ function DetalleMolde() {
                 <Button
                   type="button"
                   variant="destructive"
-                  size="xs"
+                  size="sm"
                   onClick={() => setImagenUrl(undefined)}
                   className="absolute bottom-2 right-2 opacity-90"
                 >
@@ -369,7 +369,7 @@ function DetalleMolde() {
               <h3 className="font-display text-lg text-mauve flex items-center gap-2">
                 <Box className="h-4 w-4" /> Plantilla SVG Auto-Generada
               </h3>
-              <Button size="xs" variant="outline" onClick={downloadSVG}>
+              <Button size="sm" variant="outline" onClick={downloadSVG}>
                 <Download className="h-3 w-3 mr-1" /> SVG
               </Button>
             </div>

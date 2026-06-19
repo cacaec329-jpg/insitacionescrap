@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { CATEGORIAS, type Categoria } from "@/lib/inventory";
+import { CATEGORIAS } from "@/lib/inventory";
+import { Combobox } from "@/components/ui/combobox";
 
 const schema = z.object({
   nombre: z.string().trim().min(1).max(120),
-  categoria: z.enum(CATEGORIAS),
+  categoria: z.string().trim().min(1).max(60),
   unidad: z.string().trim().min(1).max(30),
   color: z.string().trim().max(60).optional().or(z.literal("")),
   ubicacion: z.string().trim().max(120).optional().or(z.literal("")),
@@ -23,21 +23,32 @@ const schema = z.object({
   notas: z.string().trim().max(2000).optional().or(z.literal("")),
 });
 
-type MaterialInput = z.infer<typeof schema>;
+type MaterialFormState = {
+  nombre: string;
+  categoria: string;
+  unidad: string;
+  color: string;
+  ubicacion: string;
+  stock: string;
+  stock_minimo: string;
+  stock_critico: string;
+  costo_unitario: string;
+  notas: string;
+};
 
 type MaterialInitial = { id?: string; nombre?: string | null; categoria?: string | null; unidad?: string | null; color?: string | null; ubicacion?: string | null; stock?: number | string | null; stock_minimo?: number | string | null; stock_critico?: number | string | null; costo_unitario?: number | string | null; notas?: string | null };
 
 export function MaterialForm({ initial, onDone }: { initial?: MaterialInitial; onDone: () => void }) {
-  const [form, setForm] = useState<MaterialInput>({
+  const [form, setForm] = useState<MaterialFormState>({
     nombre: initial?.nombre ?? "",
-    categoria: (initial?.categoria as Categoria) ?? "otro",
+    categoria: initial?.categoria ?? "otro",
     unidad: initial?.unidad ?? "unidad",
     color: initial?.color ?? "",
     ubicacion: initial?.ubicacion ?? "",
-    stock: Number(initial?.stock ?? 0),
-    stock_minimo: Number(initial?.stock_minimo ?? 5),
-    stock_critico: Number(initial?.stock_critico ?? 2),
-    costo_unitario: Number(initial?.costo_unitario ?? 0),
+    stock: initial?.stock != null ? String(initial.stock) : "",
+    stock_minimo: initial?.stock_minimo != null ? String(initial.stock_minimo) : "",
+    stock_critico: initial?.stock_critico != null ? String(initial.stock_critico) : "",
+    costo_unitario: initial?.costo_unitario != null ? String(initial.costo_unitario) : "",
     notas: initial?.notas ?? "",
   });
   const qc = useQueryClient();
@@ -67,7 +78,7 @@ export function MaterialForm({ initial, onDone }: { initial?: MaterialInitial; o
     onError: (e: Error) => toast.error(e.message),
   });
 
-  function update<K extends keyof MaterialInput>(k: K, v: MaterialInput[K]) {
+  function update<K extends keyof MaterialFormState>(k: K, v: MaterialFormState[K]) {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
@@ -80,12 +91,7 @@ export function MaterialForm({ initial, onDone }: { initial?: MaterialInitial; o
         <Text label="Nombre *" value={form.nombre} onChange={(v) => update("nombre", v)} required />
         <div className="space-y-1">
           <Label>Categoría</Label>
-          <Select value={form.categoria} onValueChange={(v) => update("categoria", v as Categoria)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {CATEGORIAS.map((c) => <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Combobox value={form.categoria} onChange={(v) => update("categoria", v)} options={CATEGORIAS} placeholder="Seleccionar categoría…" />
         </div>
       </div>
       <div className="grid sm:grid-cols-3 gap-3">
@@ -122,11 +128,11 @@ function Text({ label, value, onChange, required }: { label: string; value: stri
     </div>
   );
 }
-function Num({ label, value, onChange, step = "0.001" }: { label: string; value: number; onChange: (v: number) => void; step?: string }) {
+function Num({ label, value, onChange, step = "0.001" }: { label: string; value: string; onChange: (v: string) => void; step?: string }) {
   return (
     <div className="space-y-1">
       <Label>{label}</Label>
-      <Input type="number" step={step} min="0" value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <Input type="number" step={step} min="0" placeholder="Ingrese el valor" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

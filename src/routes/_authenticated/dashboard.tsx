@@ -12,7 +12,8 @@ function Dashboard() {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
-      const [clientesRes, materialesRes, movimientosRes] = await Promise.all([
+      const today = new Date().toISOString().split("T")[0];
+      const [clientesRes, materialesRes, movimientosRes, carteraRes] = await Promise.all([
         supabase.from("clientes").select("id", { count: "exact", head: true }),
         supabase.from("materiales").select("id, nombre, stock, stock_minimo, stock_critico, unidad"),
         supabase
@@ -20,6 +21,11 @@ function Dashboard() {
           .select("id, tipo, cantidad, created_at, material_id")
           .order("created_at", { ascending: false })
           .limit(8),
+        supabase
+          .from("cartera")
+          .select("id", { count: "exact", head: true })
+          .lt("fecha_vencimiento", today)
+          .eq("estado", "pendiente"),
       ]);
       const materiales = materialesRes.data ?? [];
       const criticos = materiales.filter((m) => Number(m.stock) <= Number(m.stock_critico));
@@ -32,6 +38,7 @@ function Dashboard() {
         criticos,
         bajos,
         movimientos: movimientosRes.data ?? [],
+        carteraVencida: carteraRes.count ?? 0,
       };
     },
   });
@@ -58,6 +65,23 @@ function Dashboard() {
           icon={<TrendingUp />}
           accent="warning"
         />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Link to="/contabilidad" className="block">
+          <div className="paper-card p-5 border-l-4 border-l-destructive hover:shadow-md transition-shadow">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Cartera vencida</span>
+              <div className="h-9 w-9 rounded-xl bg-destructive/20 grid place-items-center text-mauve">
+                <AlertTriangle className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="mt-2 text-3xl font-display text-destructive">
+              {isLoading ? "…" : String(data?.carteraVencida ?? 0)}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Ver cartera →</p>
+          </div>
+        </Link>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

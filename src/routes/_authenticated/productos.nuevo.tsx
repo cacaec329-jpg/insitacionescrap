@@ -49,7 +49,7 @@ function NuevoProducto() {
 
   // Campos de formulario
   const [nombre, setNombre] = useState("");
-  const [precio, setPrecio] = useState(0);
+  const [precio, setPrecio] = useState("");
   const [moldeId, setMoldeId] = useState<string>("none");
   const [selectedMateriales, setSelectedMateriales] = useState<ProductoMaterial[]>([]);
 
@@ -94,12 +94,14 @@ function NuevoProducto() {
   }, 0);
 
   const precioSugerido = costoTotalMateriales * 2.5; // Fórmula sugerida estándar de manualidades (Multiplicador de 2.5x)
-  const ganancia = precio - costoTotalMateriales;
+  const precioNum = precio === "" ? 0 : Number(precio);
+  const ganancia = precioNum - costoTotalMateriales;
 
   const saveProducto = useMutation({
     mutationFn: async () => {
       if (!ownerId) throw new Error("No hay sesión activa");
       if (!nombre.trim()) throw new Error("El nombre del producto es obligatorio");
+      if (precio === "" || Number(precio) <= 0) throw new Error("El precio de venta debe ser mayor a 0");
 
       const nuevo: Producto = {
         id: crypto.randomUUID(),
@@ -166,8 +168,9 @@ function NuevoProducto() {
                   type="number"
                   step="0.01"
                   min="0"
+                  placeholder="Ingrese el precio"
                   value={precio}
-                  onChange={(e) => setPrecio(Number(e.target.value))}
+                  onChange={(e) => setPrecio(e.target.value)}
                   required
                 />
               </div>
@@ -303,8 +306,8 @@ function NuevoProducto() {
 
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">Margen de Ganancia:</span>
-                <span className={`font-medium ${precio > 0 && ganancia >= 0 ? "text-emerald-600" : "text-red-500"}`}>
-                  {precio > 0 ? ((ganancia / precio) * 100).toFixed(0) : "0"}%
+                <span className={`font-medium ${precioNum > 0 && ganancia >= 0 ? "text-emerald-600" : "text-red-500"}`}>
+                  {precioNum > 0 ? ((ganancia / precioNum) * 100).toFixed(0) : "0"}%
                 </span>
               </div>
             </div>
