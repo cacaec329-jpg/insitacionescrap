@@ -9,9 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState, useEffect } from "react";
 import { generateRectangularBoxSVG, generateGiftBoxSVG } from "@/lib/svg-generator";
 import { toast } from "sonner";
-import { ArrowLeft, Box, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Box, Image as ImageIcon, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/moldes/nuevo")({
+  ssr: false,
   head: () => ({ meta: [{ title: "Nuevo Molde · Inspira Scrap ERP" }] }),
   component: NuevoMolde,
 });
@@ -40,6 +41,7 @@ function NuevoMolde() {
   const [observaciones, setObservaciones] = useState("");
   const [templateType, setTemplateType] = useState<"rectangular" | "regalo">("rectangular");
   const [imagenUrl, setImagenUrl] = useState<string | undefined>(undefined);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [svgContent, setSvgContent] = useState("");
 
   useEffect(() => {
@@ -50,19 +52,29 @@ function NuevoMolde() {
     }
   }, [largo, ancho, alto, pestanas, templateType]);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("La imagen no debe superar los 2MB");
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("La imagen no debe superar los 5MB");
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImagenUrl(reader.result as string);
-      toast.success("Fotografía cargada");
-    };
-    reader.readAsDataURL(file);
+    setUploadingPhoto(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { toast.error("Debes iniciar sesión"); return; }
+      const ext = file.name.split(".").pop() ?? "jpg";
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("moldes-imagenes").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: { publicUrl } } = supabase.storage.from("moldes-imagenes").getPublicUrl(path);
+      setImagenUrl(publicUrl);
+      toast.success("Fotografía subida correctamente");
+    } catch (err: unknown) {
+      toast.error("Error al subir foto: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const saveMolde = useMutation({
@@ -170,7 +182,12 @@ function NuevoMolde() {
               <span>Cargar Fotografía / Prototipo (Opcional)</span>
             </Label>
             <Input id="photo" type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-            {imagenUrl ? (
+            {uploadingPhoto ? (
+              <div className="border border-dashed border-border rounded-lg p-6 text-center mt-1 flex items-center justify-center gap-2 text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-xs">Subiendo fotografía…</span>
+              </div>
+            ) : imagenUrl ? (
               <div className="relative aspect-video rounded-lg border overflow-hidden mt-1">
                 <img src={imagenUrl} alt="Prototipo" className="w-full h-full object-cover" />
                 <Button type="button" variant="destructive" size="sm" onClick={() => setImagenUrl(undefined)} className="absolute bottom-2 right-2 opacity-90">
@@ -178,7 +195,7 @@ function NuevoMolde() {
                 </Button>
               </div>
             ) : (
-              <div className="border border-dashed border-border rounded-lg p-4 text-center hover:bg-muted/30 transition-colors mt-1" onClick={() => document.getElementById("photo")?.click()}>
+              <div className="border border-dashed border-border rounded-lg p-4 text-center hover:bg-muted/30 transition-colors mt-1 cursor-pointer" onClick={() => document.getElementById("photo")?.click()}>
                 <p className="text-xs text-muted-foreground">Haz clic para buscar o arrastra una imagen</p>
               </div>
             )}

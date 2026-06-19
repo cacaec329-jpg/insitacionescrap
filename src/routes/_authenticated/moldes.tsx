@@ -8,6 +8,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/moldes")({
+  ssr: false,
   head: () => ({ meta: [{ title: "Biblioteca de Moldes · Inspira Scrap ERP" }] }),
   component: MoldesLayout,
 });
@@ -23,7 +24,7 @@ function MoldesList() {
   const [catFilter, setCatFilter] = useState("todos");
   const qc = useQueryClient();
 
-  const { data: moldes = [], isLoading } = useQuery({
+  const { data: moldes = [], isLoading, isError, error: queryError } = useQuery({
     queryKey: ["moldes", q, catFilter],
     queryFn: async () => {
       let query = supabase.from("moldes").select("*").order("created_at", { ascending: false });
@@ -90,6 +91,13 @@ function MoldesList() {
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Cargando biblioteca…</p>
+      ) : isError ? (
+        <div className="paper-card p-8 text-center border-red-200 bg-red-50">
+          <Scissors className="h-10 w-10 mx-auto text-red-400 mb-3" />
+          <p className="font-semibold text-red-700">No se pudo cargar la biblioteca</p>
+          <p className="text-sm text-red-500 mt-1">{(queryError as Error)?.message || "Error de conexión con la base de datos"}</p>
+          <p className="text-xs text-muted-foreground mt-3">Verifica que la tabla <code className="bg-muted px-1 rounded">moldes</code> existe en Supabase y recarga la página.</p>
+        </div>
       ) : moldes.length === 0 ? (
         <div className="paper-card p-10 text-center">
           <Scissors className="h-12 w-12 mx-auto text-mauve/40 mb-3" />
