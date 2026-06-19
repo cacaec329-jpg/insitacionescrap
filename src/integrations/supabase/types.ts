@@ -317,6 +317,98 @@ export type Database = {
         }
         Relationships: []
       }
+      moldes: {
+        Row: {
+          id: string
+          owner_id: string
+          nombre: string
+          categoria: string
+          largo: number
+          ancho: number
+          alto: number
+          pestanas: number
+          material: string
+          observaciones: string | null
+          svg_content: string | null
+          imagen_url: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          nombre: string
+          categoria?: string
+          largo?: number
+          ancho?: number
+          alto?: number
+          pestanas?: number
+          material?: string
+          observaciones?: string | null
+          svg_content?: string | null
+          imagen_url?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nombre?: string
+          categoria?: string
+          largo?: number
+          ancho?: number
+          alto?: number
+          pestanas?: number
+          material?: string
+          observaciones?: string | null
+          svg_content?: string | null
+          imagen_url?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      productos: {
+        Row: {
+          id: string
+          owner_id: string
+          nombre: string
+          molde_id: string | null
+          materiales: Json
+          precio: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          nombre: string
+          molde_id?: string | null
+          materiales?: Json
+          precio?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nombre?: string
+          molde_id?: string | null
+          materiales?: Json
+          precio?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "productos_molde_id_fkey"
+            columns: ["molde_id"]
+            isOneToOne: false
+            referencedRelation: "moldes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null

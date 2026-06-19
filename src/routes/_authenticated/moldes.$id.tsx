@@ -7,7 +7,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect } from "react";
-import { getLocalMoldes, saveLocalMoldes, type Molde } from "@/lib/storage";
 import { generateRectangularBoxSVG, generateGiftBoxSVG } from "@/lib/svg-generator";
 import { toast } from "sonner";
 import { ArrowLeft, Box, Download, Image as ImageIcon, Save, Trash2 } from "lucide-react";
@@ -22,28 +21,15 @@ function DetalleMolde() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const { data: user } = useQuery({
-    queryKey: ["session-user"],
-    queryFn: async () => {
-      const { data } = await supabase.auth.getUser();
-      return data.user;
-    },
-  });
-
-  const ownerId = user?.id || "";
-
-  // Obtener molde
   const { data: molde, isLoading } = useQuery({
-    queryKey: ["molde", id, ownerId],
-    queryFn: () => {
-      if (!ownerId) return null;
-      const list = getLocalMoldes(ownerId);
-      return list.find((m) => m.id === id) || null;
+    queryKey: ["molde", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("moldes").select("*").eq("id", id).single();
+      if (error) throw error;
+      return data;
     },
-    enabled: !!ownerId,
   });
 
-  // Estado del formulario
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("Caja");
   const [largo, setLargo] = useState(100);
@@ -56,27 +42,21 @@ function DetalleMolde() {
   const [svgContent, setSvgContent] = useState("");
   const [templateType, setTemplateType] = useState<"rectangular" | "regalo">("rectangular");
 
-  // Rellenar formulario cuando se cargue el molde
   useEffect(() => {
     if (molde) {
       setNombre(molde.nombre);
       setCategoria(molde.categoria);
-      setLargo(molde.largo);
-      setAncho(molde.ancho);
-      setAlto(molde.alto);
-      setPestanas(molde.pestanas);
+      setLargo(Number(molde.largo));
+      setAncho(Number(molde.ancho));
+      setAlto(Number(molde.alto));
+      setPestanas(Number(molde.pestanas));
       setMaterial(molde.material);
-      setObservaciones(molde.observaciones);
-      setImagenUrl(molde.imagen_url);
-      setSvgContent(molde.svgContent || "");
-      // Intentar deducir la plantilla si no está guardada explícitamente
-      if (molde.svgContent?.includes("capa-corte")) {
-        // En base a nuestras firmas, podemos determinarla o mantener la actual
-      }
+      setObservaciones(molde.observaciones ?? "");
+      setImagenUrl(molde.imagen_url ?? undefined);
+      setSvgContent(molde.svg_content ?? "");
     }
   }, [molde]);
 
-  // Regenerar SVG al cambiar dimensiones
   useEffect(() => {
     if (molde) {
       if (templateType === "rectangular") {
@@ -90,12 +70,10 @@ function DetalleMolde() {
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (file.size > 2 * 1024 * 1024) {
       toast.error("La imagen no debe superar los 2MB");
       return;
     }
-
     const reader = new FileReader();
     reader.onloadend = () => {
       setImagenUrl(reader.result as string);
@@ -106,15 +84,8 @@ function DetalleMolde() {
 
   const updateMolde = useMutation({
     mutationFn: async () => {
-      if (!ownerId) throw new Error("No hay sesión de usuario activa");
       if (!nombre.trim()) throw new Error("El nombre es obligatorio");
-
-      const list = getLocalMoldes(ownerId);
-      const index = list.findIndex((m) => m.id === id);
-      if (index === -1) throw new Error("Molde no encontrado");
-
-      list[index] = {
-        ...list[index],
+      const { error } = await supabase.from("moldes").update({
         nombre: nombre.trim(),
         categoria,
         largo: Number(largo),
@@ -122,12 +93,11 @@ function DetalleMolde() {
         alto: Number(alto),
         pestanas: Number(pestanas),
         material,
-        observaciones,
-        svgContent,
-        imagen_url: imagenUrl,
-      };
-
-      saveLocalMoldes(ownerId, list);
+        observaciones: observaciones || null,
+        svg_content: svgContent || null,
+        imagen_url: imagenUrl || null,
+      }).eq("id", id);
+      if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Molde actualizado correctamente");
@@ -135,22 +105,20 @@ function DetalleMolde() {
       qc.invalidateQueries({ queryKey: ["molde", id] });
       navigate({ to: "/moldes" });
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const deleteMolde = useMutation({
     mutationFn: async () => {
-      if (!ownerId) return;
-      const list = getLocalMoldes(ownerId);
-      const updated = list.filter((m) => m.id !== id);
-      saveLocalMoldes(ownerId, updated);
+      const { error } = await supabase.from("moldes").delete().eq("id", id);
+      if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Molde eliminado");
       qc.invalidateQueries({ queryKey: ["moldes"] });
       navigate({ to: "/moldes" });
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const downloadSVG = () => {
@@ -172,9 +140,7 @@ function DetalleMolde() {
     return (
       <div className="text-center py-10">
         <p className="text-muted-foreground">El molde solicitado no existe.</p>
-        <Button asChild className="mt-4">
-          <Link to="/moldes">Volver a biblioteca</Link>
-        </Button>
+        <Button asChild className="mt-4"><Link to="/moldes">Volver a biblioteca</Link></Button>
       </div>
     );
   }
@@ -184,9 +150,7 @@ function DetalleMolde() {
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" asChild>
-            <Link to="/moldes">
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
+            <Link to="/moldes"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
           <div>
             <h1 className="text-3xl font-display text-mauve">{nombre || "Editar Molde"}</h1>
@@ -199,11 +163,7 @@ function DetalleMolde() {
           </Button>
           <Button
             variant="outline"
-            onClick={() => {
-              if (confirm("¿Estás seguro de que deseas eliminar este molde permanentemente?")) {
-                deleteMolde.mutate();
-              }
-            }}
+            onClick={() => { if (confirm("¿Estás seguro de que deseas eliminar este molde permanentemente?")) deleteMolde.mutate(); }}
             className="text-red-500 hover:text-red-600 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4 mr-1.5" /> Eliminar
@@ -212,31 +172,20 @@ function DetalleMolde() {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Formulario de Edición */}
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            updateMolde.mutate();
-          }}
+          onSubmit={(e) => { e.preventDefault(); updateMolde.mutate(); }}
           className="lg:col-span-5 paper-card p-6 space-y-4"
         >
           <div className="space-y-1">
             <Label htmlFor="nombre">Nombre del Molde *</Label>
-            <Input
-              id="nombre"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              required
-            />
+            <Input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="categoria">Categoría</Label>
               <Select value={categoria} onValueChange={setCategoria}>
-                <SelectTrigger id="categoria">
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger id="categoria"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Caja">Caja</SelectItem>
                   <SelectItem value="Bolsa">Bolsa</SelectItem>
@@ -246,16 +195,10 @@ function DetalleMolde() {
                 </SelectContent>
               </Select>
             </div>
-
             <div className="space-y-1">
               <Label htmlFor="templateType">Tipo Plantilla</Label>
-              <Select
-                value={templateType}
-                onValueChange={(v) => setTemplateType(v as "rectangular" | "regalo")}
-              >
-                <SelectTrigger id="templateType">
-                  <SelectValue />
-                </SelectTrigger>
+              <Select value={templateType} onValueChange={(v) => setTemplateType(v as "rectangular" | "regalo")}>
+                <SelectTrigger id="templateType"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="rectangular">Caja Rectangular</SelectItem>
                   <SelectItem value="regalo">Caja Regalo Simple</SelectItem>
@@ -267,53 +210,25 @@ function DetalleMolde() {
           <div className="grid grid-cols-4 gap-2">
             <div className="space-y-1">
               <Label htmlFor="largo" className="text-xs">Largo (mm)</Label>
-              <Input
-                id="largo"
-                type="number"
-                min="10"
-                value={largo}
-                onChange={(e) => setLargo(Number(e.target.value))}
-              />
+              <Input id="largo" type="number" min="10" value={largo} onChange={(e) => setLargo(Number(e.target.value))} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="ancho" className="text-xs">Ancho (mm)</Label>
-              <Input
-                id="ancho"
-                type="number"
-                min="10"
-                value={ancho}
-                onChange={(e) => setAncho(Number(e.target.value))}
-              />
+              <Input id="ancho" type="number" min="10" value={ancho} onChange={(e) => setAncho(Number(e.target.value))} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="alto" className="text-xs">Alto (mm)</Label>
-              <Input
-                id="alto"
-                type="number"
-                min="10"
-                value={alto}
-                onChange={(e) => setAlto(Number(e.target.value))}
-              />
+              <Input id="alto" type="number" min="10" value={alto} onChange={(e) => setAlto(Number(e.target.value))} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="pestanas" className="text-xs">Solapa (mm)</Label>
-              <Input
-                id="pestanas"
-                type="number"
-                min="5"
-                value={pestanas}
-                onChange={(e) => setPestanas(Number(e.target.value))}
-              />
+              <Input id="pestanas" type="number" min="5" value={pestanas} onChange={(e) => setPestanas(Number(e.target.value))} />
             </div>
           </div>
 
           <div className="space-y-1">
             <Label htmlFor="material">Material Sugerido</Label>
-            <Input
-              id="material"
-              value={material}
-              onChange={(e) => setMaterial(e.target.value)}
-            />
+            <Input id="material" value={material} onChange={(e) => setMaterial(e.target.value)} />
           </div>
 
           <div className="space-y-1">
@@ -323,15 +238,9 @@ function DetalleMolde() {
             </Label>
             <Input id="photo" type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
             {imagenUrl ? (
-              <div className="relative aspect-video rounded-lg border overflow-hidden mt-1 group">
+              <div className="relative aspect-video rounded-lg border overflow-hidden mt-1">
                 <img src={imagenUrl} alt="Prototipo" className="w-full h-full object-cover" />
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setImagenUrl(undefined)}
-                  className="absolute bottom-2 right-2 opacity-90"
-                >
+                <Button type="button" variant="destructive" size="sm" onClick={() => setImagenUrl(undefined)} className="absolute bottom-2 right-2 opacity-90">
                   Quitar Foto
                 </Button>
               </div>
@@ -344,25 +253,17 @@ function DetalleMolde() {
 
           <div className="space-y-1">
             <Label htmlFor="observaciones">Observaciones</Label>
-            <Textarea
-              id="observaciones"
-              rows={2}
-              value={observaciones || ""}
-              onChange={(e) => setObservaciones(e.target.value)}
-            />
+            <Textarea id="observaciones" rows={2} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
           </div>
 
           <div className="flex gap-2 justify-end pt-2">
-            <Button type="button" variant="outline" asChild>
-              <Link to="/moldes">Cancelar</Link>
-            </Button>
+            <Button type="button" variant="outline" asChild><Link to="/moldes">Cancelar</Link></Button>
             <Button type="submit" disabled={updateMolde.isPending}>
               <Save className="h-4 w-4 mr-1.5" /> Guardar Cambios
             </Button>
           </div>
         </form>
 
-        {/* Previsualización del SVG */}
         <div className="lg:col-span-7 space-y-4">
           <div className="paper-card p-6">
             <div className="flex justify-between items-center mb-3">
@@ -373,7 +274,6 @@ function DetalleMolde() {
                 <Download className="h-3 w-3 mr-1" /> SVG
               </Button>
             </div>
-
             <div className="aspect-[4/3] bg-muted/30 border border-border/60 rounded-xl overflow-hidden flex items-center justify-center p-4 shadow-inner">
               <div
                 className="w-full h-full max-h-[300px] flex items-center justify-center svg-preview-interactive"

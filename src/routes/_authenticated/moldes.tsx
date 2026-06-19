@@ -3,9 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Trash2, Edit, Scissors, Eye, FileJson } from "lucide-react";
+import { Plus, Search, Trash2, Scissors, Eye } from "lucide-react";
 import { useState } from "react";
-import { getLocalMoldes, saveLocalMoldes, type Molde } from "@/lib/storage";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/moldes")({
@@ -24,49 +23,28 @@ function MoldesList() {
   const [catFilter, setCatFilter] = useState("todos");
   const qc = useQueryClient();
 
-  const { data: user } = useQuery({
-    queryKey: ["session-user"],
-    queryFn: async () => {
-      const { data } = await supabase.auth.getUser();
-      return data.user;
-    },
-  });
-
-  const ownerId = user?.id || "";
-
   const { data: moldes = [], isLoading } = useQuery({
-    queryKey: ["moldes", ownerId, q, catFilter],
-    queryFn: () => {
-      if (!ownerId) return [];
-      let list = getLocalMoldes(ownerId);
-      if (q.trim()) {
-        const queryStr = q.toLowerCase();
-        list = list.filter(
-          (m) =>
-            m.nombre.toLowerCase().includes(queryStr) ||
-            m.observaciones.toLowerCase().includes(queryStr)
-        );
-      }
-      if (catFilter !== "todos") {
-        list = list.filter((m) => m.categoria === catFilter);
-      }
-      return list;
+    queryKey: ["moldes", q, catFilter],
+    queryFn: async () => {
+      let query = supabase.from("moldes").select("*").order("created_at", { ascending: false });
+      if (q.trim()) query = query.ilike("nombre", `%${q.trim()}%`);
+      if (catFilter !== "todos") query = query.eq("categoria", catFilter);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data ?? [];
     },
-    enabled: !!ownerId,
   });
 
   const deleteMolde = useMutation({
     mutationFn: async (id: string) => {
-      if (!ownerId) return;
-      const list = getLocalMoldes(ownerId);
-      const updated = list.filter((m) => m.id !== id);
-      saveLocalMoldes(ownerId, updated);
+      const { error } = await supabase.from("moldes").delete().eq("id", id);
+      if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Molde eliminado de la biblioteca");
       qc.invalidateQueries({ queryKey: ["moldes"] });
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const categorias = ["todos", ...Array.from(new Set(moldes.map((m) => m.categoria))).filter(Boolean)];
@@ -125,12 +103,11 @@ function MoldesList() {
           {moldes.map((molde) => (
             <div key={molde.id} className="paper-card flex flex-col justify-between overflow-hidden">
               <div className="p-5 space-y-3">
-                {/* Preview Thumbnail */}
                 <div className="aspect-video bg-muted rounded-xl border border-border/50 overflow-hidden flex items-center justify-center relative">
-                  {molde.svgContent ? (
+                  {molde.svg_content ? (
                     <div
                       className="w-full h-full p-2 flex items-center justify-center svg-preview-container"
-                      dangerouslySetInnerHTML={{ __html: molde.svgContent }}
+                      dangerouslySetInnerHTML={{ __html: molde.svg_content }}
                     />
                   ) : molde.imagen_url ? (
                     <img
@@ -149,9 +126,9 @@ function MoldesList() {
                 <div>
                   <h3 className="font-display text-xl text-mauve line-clamp-1">{molde.nombre}</h3>
                   <div className="text-xs text-muted-foreground grid grid-cols-3 gap-1 mt-1 bg-muted/40 p-2 rounded-lg">
-                    <div>L: <span className="font-medium text-foreground">{molde.largo}mm</span></div>
-                    <div>A: <span className="font-medium text-foreground">{molde.ancho}mm</span></div>
-                    <div>H: <span className="font-medium text-foreground">{molde.alto}mm</span></div>
+                    <div>L: <span className="font-medium text-foreground">{Number(molde.largo)}mm</span></div>
+                    <div>A: <span className="font-medium text-foreground">{Number(molde.ancho)}mm</span></div>
+                    <div>H: <span className="font-medium text-foreground">{Number(molde.alto)}mm</span></div>
                   </div>
                 </div>
 
